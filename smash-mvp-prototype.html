@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMASH MVP — Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --apios-bg: #F0F0F1;
+      --apios-sidebar: #778BB1;
+      --apios-sidebar-n2: #536079;
+      --apios-sidebar-sub: #96A8CA;
+      --apios-orange: #FD4600;
+      --apios-text: #111927;
+      --apios-text-secondary: #6c6c6c;
+      --apios-border: #C6C6C6;
+      --apios-table-alt: #F8F8F8;
+      --apios-green: #00B39E;
+      --apios-red: #F31830;
+      --apios-tag-violet: #AF5CE5;
+    }
+    body { font-family: 'Roboto', system-ui, sans-serif; background: var(--apios-bg); color: var(--apios-text); margin: 0; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #C6C6C6; border-radius: 3px; }
+    .dragging { opacity: 0.4; }
+    .drag-over { background-color: #FFF3EE !important; box-shadow: 0 0 0 2px #FD4600, 0 4px 12px rgba(253, 70, 0, 0.15) !important; }
+    [draggable] { cursor: grab; }
+    [draggable]:active { cursor: grabbing; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useRef, useEffect, Fragment } = React;
+
+/* =====================================================================
+   ICONS (inline SVG)
+   ===================================================================== */
+const Icon = ({ name, className = "w-4 h-4" }) => {
+  const paths = {
+    search: <path d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>,
+    plus: <path d="M12 5v14M5 12h14"/>,
+    edit: <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/>,
+    trash: <path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-2 14a2 2 0 01-2 2H9a2 2 0 01-2-2L5 6"/>,
+    close: <path d="M18 6L6 18M6 6l12 12"/>,
+    check: <path d="M20 6L9 17l-5-5"/>,
+    chevronDown: <path d="M6 9l6 6 6-6"/>,
+    chevronLeft: <path d="M15 18l-6-6 6-6"/>,
+    chevronRight: <path d="M9 18l6-6-6-6"/>,
+    calendar: <path d="M3 9h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM16 2v4M8 2v4"/>,
+    list: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>,
+    settings: <g><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></g>,
+    user: <g><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></g>,
+    users: <g><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></g>,
+    logout: <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>,
+    share: <g><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></g>,
+    link: <g><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></g>,
+    eye: <g><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></g>,
+    filter: <path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/>,
+    sort: <path d="M3 6h18M6 12h12M10 18h4"/>,
+    arrowLeft: <path d="M19 12H5M12 19l-7-7 7-7"/>,
+    alert: <g><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></g>,
+    info: <g><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></g>,
+    grip: <g><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></g>,
+    globe: <g><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20 15 15 0 010-20z"/></g>,
+    home: <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>,
+  };
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      {paths[name] || null}
+    </svg>
+  );
+};
+
+/* =====================================================================
+   FAKE DATA
+   ===================================================================== */
+const ORIGINS = [
+  { id: 'ndr', code: 'ndr', labelFr: 'NDR', labelDe: 'NDR', active: true },
+  { id: 'swr', code: 'swr', labelFr: 'SWR', labelDe: 'SWR', active: true },
+  { id: 'wdr', code: 'wdr', labelFr: 'WDR', labelDe: 'WDR', active: true },
+  { id: 'arte-fr', code: 'arte-fr', labelFr: 'ARTE France', labelDe: 'ARTE France', active: true },
+  { id: 'arte-geie', code: 'arte-geie', labelFr: 'ARTE GEIE', labelDe: 'ARTE GEIE', active: true },
+  { id: 'mdr', code: 'mdr', labelFr: 'MDR', labelDe: 'MDR', active: false },
+];
+
+const USERS = [
+  { id: 'u1', firstName: 'Nicolas', lastName: 'Paper', email: 'n.paper@ndr.de', origin: 'ndr', role: 'editor', language: 'de' },
+  { id: 'u2', firstName: 'Sabine', lastName: 'Puls', email: 's.puls@arte.tv', origin: 'arte-geie', role: 'editor-in-chief', language: 'de' },
+  { id: 'u3', firstName: 'Frederic', lastName: 'Ulferts', email: 'f.ulferts@arte.tv', origin: 'arte-geie', role: 'editor-in-chief', language: 'de' },
+  { id: 'u4', firstName: 'Virginie', lastName: 'Rieber', email: 'v.rieber@arte.tv', origin: 'arte-fr', role: 'admin', language: 'fr' },
+  { id: 'u5', firstName: 'Klaus', lastName: 'Müller', email: 'k.muller@swr.de', origin: 'swr', role: 'editor', language: 'de' },
+  { id: 'u6', firstName: 'Léa', lastName: 'Bernard', email: 'l.bernard@arte.tv', origin: 'arte-fr', role: 'editor', language: 'fr' },
+  { id: 'u7', firstName: 'Thomas', lastName: 'Seymat', email: 't.seymat@arte.tv', origin: null, role: null, language: 'fr' },
+];
+
+const STATUSES = {
+  accepted:      { code: 'accepted',      labelFr: 'Accepté',     labelDe: 'Angenommen',   color: 'bg-[#EEF0F3] text-[#3F4858]' },
+  in_production: { code: 'in_production', labelFr: 'En production', labelDe: 'In Produktion', color: 'bg-[#FEF3E0] text-[#8B4F00]' },
+  scheduled:     { code: 'scheduled',     labelFr: 'Planifié',    labelDe: 'Sendegeplant', color: 'bg-[#F3E8FF] text-[#6B21A8]' },
+  broadcast:     { code: 'broadcast',     labelFr: 'Diffusé',     labelDe: 'Gesendet',     color: 'bg-[#DCF4EF] text-[#006B5E]' },
+};
+
+const INITIAL_SUBJECTS = [
+  { id: 's1', title: "Lithuania's Basketball Obsession", origin: 'ndr', editor: 'u1', redaction: 'Reportage sport', deliveryDate: '2026-02-12', modifiedAt: '2026-05-14T10:20:00', emNumber: '144323-001-A', status: 'scheduled', scheduledDate: '2026-06-03', broadcastDate: null, story: "Le basket est plus qu'un sport en Lituanie — c'est une religion.", protagonist: "Sarunas, ancien joueur national devenu coach de jeunes", goal: "Préparer la prochaine génération malgré l'exode des talents", actions: "Entraînements, sélections régionales, matches d'enfance", relevance: "Petits pays européens et identité sportive", locations: "Vilnius, Kaunas", research: "Repérages terminés, accès garantis" },
+  { id: 's2', title: "Glaciers, une course contre la montre", origin: 'arte-fr', editor: 'u6', redaction: 'Doc environnement', deliveryDate: '2026-02-20', modifiedAt: '2026-05-18T14:00:00', emNumber: '144324-002-A', status: 'scheduled', scheduledDate: '2026-06-04', broadcastDate: null, story: "Disparition accélérée des glaciers alpins", protagonist: "Équipe de glaciologues à Chamonix", goal: "Modéliser et alerter sur la fonte rapide", actions: "Prélèvements, mesures, témoignages locaux", relevance: "Crise climatique européenne", locations: "Chamonix, vallée d'Aoste", research: "Accord avec l'IGE Grenoble" },
+  { id: 's3', title: "Slovakia's High Tatras Endangered", origin: 'wdr', editor: null, deliveryDate: '2026-03-05', modifiedAt: '2026-05-20T09:30:00', emNumber: '144325-003-A', status: 'in_production', scheduledDate: null, broadcastDate: null, story: "Tourisme de masse et fragilité des Hautes Tatras", protagonist: "Gardes-forestiers locaux", goal: "Protéger un parc naturel sous pression", actions: "Patrouilles, sensibilisation, suivi de la faune", relevance: "Tourisme et protection environnementale en Europe centrale", locations: "Poprad, Štrbské Pleso", research: "Repérages en cours" },
+  { id: 's4', title: "Transylvania's Wolf Conservation", origin: 'ndr', editor: 'u1', deliveryDate: '2026-03-15', modifiedAt: '2026-05-22T16:45:00', emNumber: '144326-004-A', status: 'in_production', scheduledDate: null, broadcastDate: null, story: "Le loup retrouve sa place en Transylvanie", protagonist: "Biologistes et bergers en cohabitation", goal: "Concilier élevage et retour du prédateur", actions: "Suivi GPS, médiation conflits", relevance: "Biodiversité et coexistence en Europe", locations: "Brașov, Carpates", research: "Contacts validés" },
+  { id: 's5', title: "Berlin's Underground Music Scene", origin: 'arte-geie', editor: 'u2', redaction: 'Mag culture', deliveryDate: '2026-02-08', modifiedAt: '2026-05-21T11:00:00', emNumber: '144327-005-A', status: 'broadcast', scheduledDate: '2026-05-20', broadcastDate: '2026-05-20', story: "La scène techno underground après la pandémie", protagonist: "Artistes et programmateurs de clubs", goal: "Renouveler une culture iconique", actions: "Concerts, interviews, fêtes", relevance: "Culture européenne et identité urbaine", locations: "Berlin", research: "Tournage terminé" },
+  { id: 's6', title: "Sweden's Forest Fire Crisis", origin: 'swr', editor: 'u5', deliveryDate: '2026-04-01', modifiedAt: '2026-05-12T08:15:00', emNumber: null, status: 'accepted', scheduledDate: null, broadcastDate: null, story: "Les incendies suédois, nouvelle norme", protagonist: "Pompiers forestiers volontaires", goal: "Combattre des feux d'une ampleur inédite", actions: "Interventions, formation, prévention", relevance: "Climat et risques naturels", locations: "Värmland", research: "À démarrer" },
+  { id: 's7', title: "Vienna's Coffee House Heritage", origin: 'arte-geie', editor: 'u3', redaction: 'Patrimoine', deliveryDate: '2026-03-22', modifiedAt: '2026-05-25T13:30:00', emNumber: '144329-006-A', status: 'in_production', scheduledDate: null, broadcastDate: null, story: "Les Kaffeehäuser viennois face à la modernité", protagonist: "Familles propriétaires depuis 4 générations", goal: "Préserver un patrimoine UNESCO", actions: "Service, recettes, débats culturels", relevance: "Patrimoine culturel européen", locations: "Vienne", research: "OK" },
+  { id: 's8', title: "Greek Islands' Water Shortage", origin: 'arte-fr', editor: 'u4', deliveryDate: null, modifiedAt: '2026-05-27T17:00:00', emNumber: null, status: 'accepted', scheduledDate: null, broadcastDate: null, story: "Pénurie d'eau dans les Cyclades", protagonist: "Maire d'une petite île", goal: "Sécuriser l'approvisionnement", actions: "Dessalement, restrictions, négociations", relevance: "Climat et tourisme méditerranéen", locations: "Sifnos, Naxos", research: "Pré-repérage" },
+  { id: 's9', title: "Czech Brewing Tradition", origin: 'mdr', editor: null, deliveryDate: '2026-03-30', modifiedAt: '2026-05-19T15:10:00', emNumber: '144330-007-A', status: 'scheduled', scheduledDate: '2026-06-10', broadcastDate: null, story: "L'art brassicole tchèque vs industrialisation", protagonist: "Brasseur indépendant de Plzeň", goal: "Sauver des recettes ancestrales", actions: "Brassage, dégustations, transmission", relevance: "Patrimoine gastronomique", locations: "Plzeň, Prague", research: "Validé" },
+  { id: 's10', title: "Norway's Reindeer Herders", origin: 'ndr', editor: 'u1', deliveryDate: '2026-04-12', modifiedAt: '2026-05-26T10:00:00', emNumber: null, status: 'accepted', scheduledDate: null, broadcastDate: null, story: "Les éleveurs Sami face au changement", protagonist: "Famille Sami de Finnmark", goal: "Maintenir un mode de vie ancestral", actions: "Transhumance, conflits territoire", relevance: "Peuples autochtones européens", locations: "Finnmark", research: "Demande d'accord en cours" },
+  { id: 's11', title: "Spain's Olive Oil Mafia", origin: 'arte-fr', editor: 'u6', redaction: 'Investigation', deliveryDate: '2026-02-28', modifiedAt: '2026-05-23T09:00:00', emNumber: '144332-008-A', status: 'in_production', scheduledDate: null, broadcastDate: null, story: "Fraudes et crime organisé dans l'huile d'olive", protagonist: "Enquêtrice de la Guardia Civil", goal: "Démanteler les réseaux", actions: "Enquête, contrôles, témoignages anonymes", relevance: "Crime alimentaire européen", locations: "Andalousie", research: "Validations sécurité OK" },
+  { id: 's12', title: "Iceland's Glacial Lagoons", origin: 'swr', editor: 'u5', deliveryDate: null, modifiedAt: '2026-05-10T12:00:00', emNumber: null, status: 'accepted', scheduledDate: null, broadcastDate: null, story: "Naissance de nouveaux lagons sous l'effet du dégel", protagonist: "Géologue islandais", goal: "Cartographier les transformations du littoral", actions: "Survols, mesures, témoignages", relevance: "Climat et géologie", locations: "Vatnajökull", research: "Préliminaire" },
+];
+
+const INITIAL_REBROADCASTS = [
+  { id: 'r1', title: "Iceland's Geothermal Marvels", origin: 'arte-fr', emNumber: '140012-101-A', lastBroadcast: '2024-09-12', count: 1 },
+  { id: 'r2', title: "Portugal's Cork Industry", origin: 'swr', emNumber: '139540-088-A', lastBroadcast: '2024-07-04', count: 2 },
+  { id: 'r3', title: "Estonia's Digital State", origin: 'ndr', emNumber: '139220-074-A', lastBroadcast: '2024-05-20', count: 1 },
+  { id: 'r4', title: "France's Cheese Disappearing", origin: 'arte-fr', emNumber: '138900-061-A', lastBroadcast: '2024-03-15', count: 3 },
+];
+
+const INITIAL_EVENTS = [
+  { id: 'e1', title: "Semaine du cinéma", scheduledDate: '2026-06-08' },
+  { id: 'e2', title: "Festival de Cannes", scheduledDate: '2026-06-09' },
+];
+
+const seedSettings = () => ({
+  customFields: [
+    { id: 'cf1', code: 'narrative_angle', labelFr: 'Angle narratif', labelDe: 'Erzählwinkel', type: 'textarea', required: false, visible: true, position: 99 },
+  ],
+  statuses: Object.values(STATUSES).map((s, i) => ({ ...s, order: i+1, description: '' })),
+  origins: ORIGINS,
+});
+
+/* =====================================================================
+   SHARED COMPONENTS
+   ===================================================================== */
+const Avatar = ({ user, size = "w-8 h-8", variant = "primary", title }) => {
+  const initials = user ? (user.firstName?.[0] || '') + (user.lastName?.[0] || '') : '??';
+  const bg = variant === "secondary" ? "bg-[#536079]" : "bg-[#FD4600]";
+  return <div title={title} className={`${size} rounded-full ${bg} text-white flex items-center justify-center text-[10px] font-bold flex-shrink-0`}>{initials}</div>;
+};
+
+const Tag = ({ children, color = "violet" }) => {
+  const cls = {
+    violet: "bg-[#778BB1] text-white",
+    violetLight: "bg-[#AF5CE5] text-white",
+    orange: "bg-[#FD4600] text-white",
+    blue: "bg-blue-100 text-blue-800",
+    gray: "bg-gray-100 text-gray-700",
+  }[color];
+  return <span className={`${cls} px-2 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wide`}>{children}</span>;
+};
+
+const StatusBadge = ({ status, lang = 'fr' }) => {
+  const s = STATUSES[status];
+  if (!s) return null;
+  return <span className={`${s.color} px-2.5 py-1 rounded-full text-[11px] font-medium`}>{lang === 'de' ? s.labelDe : s.labelFr}</span>;
+};
+
+const Button = ({ children, variant = 'primary', onClick, disabled, className = "", type = "button", size = "md" }) => {
+  const base = "inline-flex items-center justify-center gap-2 font-medium rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed";
+  const sizes = { sm: "px-3 py-1.5 text-xs", md: "px-4 py-2 text-sm", lg: "px-6 py-2.5 text-sm" };
+  const variants = {
+    primary: "bg-[#FD4600] text-white hover:bg-[#e03e00]",
+    secondary: "bg-[#778BB1] text-white hover:bg-[#6679a0]",
+    outline: "bg-white text-[#111927] border border-gray-200 hover:bg-gray-50",
+    ghost: "bg-transparent text-[#111927] hover:bg-gray-100",
+    danger: "bg-white text-[#F31830] border border-[#F31830] hover:bg-red-50",
+  };
+  return <button type={type} onClick={onClick} disabled={disabled} className={`${base} ${sizes[size]} ${variants[variant]} ${className}`}>{children}</button>;
+};
+
+const Input = ({ label, value, onChange, type = 'text', placeholder, required, disabled, className = "" }) => (
+  <div className={className}>
+    {label && <label className="block text-xs font-medium text-gray-700 mb-1">{label} {required && <span className="text-[#FD4600]">*</span>}</label>}
+    <input type={type} value={value ?? ''} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} disabled={disabled} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md bg-white focus:outline-none focus:border-[#FD4600] disabled:bg-gray-50 disabled:text-gray-500" />
+  </div>
+);
+
+const TextArea = ({ label, value, onChange, placeholder, required, rows = 3, disabled, className = "" }) => (
+  <div className={className}>
+    {label && <label className="block text-xs font-medium text-gray-700 mb-1">{label} {required && <span className="text-[#FD4600]">*</span>}</label>}
+    <textarea value={value ?? ''} onChange={e => onChange?.(e.target.value)} placeholder={placeholder} disabled={disabled} rows={rows} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md bg-white focus:outline-none focus:border-[#FD4600] resize-y disabled:bg-gray-50 disabled:text-gray-500" />
+  </div>
+);
+
+const Select = ({ label, value, onChange, options, placeholder, required, disabled, className = "" }) => (
+  <div className={className}>
+    {label && <label className="block text-xs font-medium text-gray-700 mb-1">{label} {required && <span className="text-[#FD4600]">*</span>}</label>}
+    <select value={value ?? ''} onChange={e => onChange?.(e.target.value)} disabled={disabled} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md bg-white focus:outline-none focus:border-[#FD4600] disabled:bg-gray-50">
+      {placeholder && <option value="">{placeholder}</option>}
+      {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  </div>
+);
+
+const Modal = ({ open, onClose, title, children, footer, width = 'max-w-2xl' }) => {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className={`bg-white rounded-lg shadow-xl w-full ${width} max-h-[90vh] flex flex-col`} onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <h2 className="text-lg font-bold">{title}</h2>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-900"><Icon name="close" /></button>
+        </div>
+        <div className="overflow-y-auto px-6 py-4 scrollbar-thin">{children}</div>
+        {footer && <div className="px-6 py-3 border-t border-gray-200 flex justify-end gap-2 bg-gray-50">{footer}</div>}
+      </div>
+    </div>
+  );
+};
+
+const Toast = ({ message, onDone }) => {
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(onDone, 2400);
+    return () => clearTimeout(t);
+  }, [message, onDone]);
+  if (!message) return null;
+  return (
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-[#111927] text-white px-4 py-2.5 rounded shadow-lg flex items-center gap-2 text-sm animate-pulse-once">
+      <Icon name="check" className="w-4 h-4 text-emerald-400" /> {message}
+    </div>
+  );
+};
+
+const MultiSelectDropdown = ({ label, options, selected, onChange, placeholder = 'Tous' }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [open]);
+  const toggle = (val) => { onChange(selected.includes(val) ? selected.filter(v => v !== val) : [...selected, val]); };
+  const summary = selected.length === 0 ? placeholder
+    : selected.length === options.length ? 'Tous'
+    : selected.length === 1 ? options.find(o => o.value === selected[0])?.label
+    : `${selected.length} sélectionnés`;
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={() => setOpen(o => !o)} className={`px-3 py-2 text-sm border rounded-md bg-white hover:bg-gray-50 flex items-center gap-2 min-w-[180px] ${selected.length ? 'border-[#FD4600]/50' : 'border-gray-200'}`}>
+        <span className="text-xs font-medium text-gray-600">{label} :</span>
+        <span className={`text-xs flex-1 text-left truncate ${selected.length ? 'text-gray-900 font-medium' : 'text-gray-400'}`}>{summary}</span>
+        <Icon name="chevronDown" className={`w-3.5 h-3.5 text-gray-400 transition ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <div className="absolute top-full left-0 mt-1 z-30 bg-white border border-gray-200 rounded-md shadow-lg min-w-[220px]">
+          {selected.length > 0 && (
+            <button onClick={() => onChange([])} className="w-full text-left px-3 py-1.5 text-[11px] text-gray-500 hover:bg-gray-50 border-b border-gray-100">
+              Tout désélectionner
+            </button>
+          )}
+          <div className="max-h-64 overflow-y-auto py-1 scrollbar-thin">
+            {options.map(opt => (
+              <label key={opt.value} className="w-full px-3 py-1.5 text-sm hover:bg-gray-50 flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={selected.includes(opt.value)} onChange={() => toggle(opt.value)} className="accent-[#FD4600]" />
+                <span className="flex-1">{opt.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const ConfirmDialog = ({ open, title, message, danger, confirmLabel, onConfirm, onCancel }) => (
+  <Modal open={open} onClose={onCancel} title={title} width="max-w-md" footer={
+    <Fragment>
+      <Button variant="outline" onClick={onCancel}>Annuler</Button>
+      <Button variant={danger ? 'primary' : 'secondary'} onClick={onConfirm} className={danger ? '!bg-[#F31830] hover:!bg-red-700' : ''}>{confirmLabel || 'Confirmer'}</Button>
+    </Fragment>
+  }>
+    <p className="text-sm text-gray-700">{message}</p>
+  </Modal>
+);
+
+/* =====================================================================
+   LAYOUT — SIDEBAR + HEADER
+   ===================================================================== */
+const Sidebar = ({ currentView, onNavigate, currentUser, simulating, role, setRole, onStopSimulation, onLogout, collapsed, setCollapsed }) => {
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onClick = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setUserMenuOpen(false); };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [userMenuOpen]);
+
+  const navItems = [
+    { id: 'subjects', label: 'Liste des sujets', icon: 'list' },
+    { id: 'calendar', label: 'Calendrier', icon: 'calendar' },
+  ];
+  if (role === 'admin') navItems.push({ id: 'settings', label: 'Settings', icon: 'settings' });
+
+  const roles = [
+    { value: 'lecture',         label: 'Lecture (par défaut)' },
+    { value: 'editor',          label: 'Editor' },
+    { value: 'editor-in-chief', label: 'Editor-in-chief' },
+    { value: 'admin',           label: 'Admin' },
+  ];
+  const roleLabel = roles.find(r => r.value === role)?.label || role;
+
+  return (
+    <aside className={`${collapsed ? 'w-16' : 'w-60'} bg-[#778BB1] text-white flex flex-col h-screen sticky top-0 transition-all duration-200 relative`}>
+      <button onClick={() => { setCollapsed(c => !c); setUserMenuOpen(false); }}
+        className="absolute -right-3 top-6 z-30 w-6 h-6 flex items-center justify-center bg-white text-[#778BB1] border border-gray-200 rounded-full shadow-md hover:bg-gray-50"
+        title={collapsed ? 'Déployer le menu' : 'Réduire le menu'}>
+        <Icon name={collapsed ? 'chevronRight' : 'chevronLeft'} className="w-3.5 h-3.5" />
+      </button>
+
+      <div className={`pt-5 pb-3 ${collapsed ? 'px-2 flex justify-center' : 'px-5'}`}>
+        <div className={`font-bold tracking-tight ${collapsed ? 'text-2xl' : 'text-2xl'}`}>{collapsed ? 'a' : 'apios'}</div>
+      </div>
+
+      <div className={`relative pb-4 border-b border-white/10 ${collapsed ? 'px-2' : 'px-3'}`} ref={menuRef}>
+        <button onClick={() => setUserMenuOpen(o => !o)}
+          className={`w-full py-2 flex items-center rounded-md hover:bg-white/10 transition ${collapsed ? 'px-1 justify-center' : 'px-2 gap-2'}`}
+          title={collapsed ? `${currentUser?.firstName} ${currentUser?.lastName} · ${roleLabel}` : ''}>
+          <Avatar user={currentUser} size="w-9 h-9" />
+          {!collapsed && (
+            <Fragment>
+              <div className="leading-tight text-left flex-1 min-w-0">
+                <div className="text-sm font-medium truncate">{currentUser?.firstName} {currentUser?.lastName}</div>
+                <div className="text-[11px] text-white/70 truncate">{roleLabel}{simulating ? ' · Simulation' : ''}</div>
+              </div>
+              <Icon name="chevronDown" className={`w-4 h-4 text-white/70 transition ${userMenuOpen ? 'rotate-180' : ''}`} />
+            </Fragment>
+          )}
+        </button>
+
+        {userMenuOpen && (
+          <div className={`absolute bg-white text-gray-800 rounded-lg shadow-xl border border-gray-200 z-50 overflow-hidden ${collapsed ? 'left-full top-0 ml-2 w-64' : 'left-3 right-3 top-full mt-1'}`}>
+            <div className="px-3 py-2.5 border-b border-gray-100">
+              <div className="text-sm font-semibold">{currentUser?.firstName} {currentUser?.lastName}</div>
+              <div className="text-[11px] text-gray-500 truncate">{currentUser?.email}</div>
+              {currentUser?.origin && <div className="text-[11px] text-gray-500 mt-0.5">{ORIGINS.find(o => o.id === currentUser.origin)?.labelFr}</div>}
+            </div>
+            <div className="px-3 py-2 border-b border-gray-100">
+              <div className="text-[10px] uppercase font-semibold text-gray-400 tracking-wider mb-1.5">Démo — Changer de rôle</div>
+              <div className="space-y-0.5">
+                {roles.map(r => (
+                  <button key={r.value} onClick={() => { if (!simulating) { setRole(r.value); setUserMenuOpen(false); } }} disabled={simulating}
+                    className={`w-full text-left px-2 py-1.5 rounded text-xs flex items-center justify-between hover:bg-[#FFF3EE] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent ${role === r.value ? 'bg-[#FFF3EE] text-[#FD4600] font-semibold' : ''}`}>
+                    <span>{r.label}</span>
+                    {role === r.value && <Icon name="check" className="w-3.5 h-3.5" />}
+                  </button>
+                ))}
+              </div>
+              {simulating && <div className="text-[10px] text-gray-400 italic mt-1.5">Désactivé pendant la simulation</div>}
+            </div>
+            {simulating && (
+              <button onClick={() => { onStopSimulation(); setUserMenuOpen(false); }} className="w-full text-left px-3 py-2 text-sm text-[#FD4600] hover:bg-[#FFF3EE] flex items-center gap-2 border-b border-gray-100 font-medium">
+                <Icon name="close" className="w-4 h-4" /> Quitter la simulation
+              </button>
+            )}
+            <button onClick={() => { onLogout(); setUserMenuOpen(false); }} className="w-full text-left px-3 py-2 text-sm hover:bg-gray-50 flex items-center gap-2 text-gray-700">
+              <Icon name="logout" className="w-4 h-4" /> Se déconnecter
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="py-3 flex-1">
+        {!collapsed && <div className="px-5 mb-2 text-[10px] uppercase tracking-wider text-white/60 font-semibold">SMASH</div>}
+        <div className={`border-l-4 border-[#FD4600] bg-[#FD4600]/10 flex items-center ${collapsed ? 'py-2 justify-center' : 'px-5 py-2 gap-2 text-sm font-medium'}`}
+          title={collapsed ? 'Magazines · ARTE Regards' : ''}>
+          <Icon name="home" className="w-4 h-4" /> {!collapsed && 'Magazines · ARTE Regards'}
+        </div>
+        {navItems.map(n => (
+          <button key={n.id} onClick={() => onNavigate(n.id)}
+            className={`w-full text-left flex items-center transition ${collapsed ? 'py-2.5 justify-center' : 'px-5 py-2 gap-3 text-sm'} ${currentView === n.id ? 'bg-[#FD4600] text-white' : 'hover:bg-white/10 text-white/90'}`}
+            title={collapsed ? n.label : ''}>
+            <Icon name={n.icon} className="w-4 h-4" /> {!collapsed && n.label}
+          </button>
+        ))}
+      </div>
+
+      <div className={`border-t border-white/10 pt-4 pb-5 ${collapsed ? 'px-2 flex justify-center' : 'px-5'}`}>
+        <div className={`font-bold tracking-tight opacity-80 ${collapsed ? 'text-2xl' : 'text-3xl'}`}>{collapsed ? 'a' : 'arte'}</div>
+      </div>
+    </aside>
+  );
+};
+
+/* =====================================================================
+   SUBJECTS LIST
+   ===================================================================== */
+const SubjectsList = ({ state, setState, role, currentUser, onOpenSubject, onCreate, onShare }) => {
+  const [filters, setFilters] = useState({ search: '', status: [], origin: [] });
+  const [sortBy, setSortBy] = useState('deliveryDate');
+  const [sortDir, setSortDir] = useState('asc');
+  const handleSort = (key) => {
+    if (sortBy === key) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
+    else { setSortBy(key); setSortDir('asc'); }
+  };
+  const sortArrow = (key) => sortBy === key ? <span className="text-[#FD4600] ml-1">{sortDir === 'asc' ? '↑' : '↓'}</span> : null;
+
+  const subjects = useMemo(() => {
+    let list = [...state.subjects];
+    if (role === 'editor') list = list.filter(s => s.origin === currentUser.origin);
+    if (filters.search) {
+      const q = filters.search.toLowerCase();
+      list = list.filter(s => (s.title || '').toLowerCase().includes(q) || (s.emNumber || '').toLowerCase().includes(q));
+    }
+    if (filters.status.length) list = list.filter(s => filters.status.includes(s.status));
+    if (filters.origin.length) list = list.filter(s => filters.origin.includes(s.origin));
+    const STATUS_ORDER = ['accepted', 'in_production', 'scheduled', 'broadcast'];
+    const dir = sortDir === 'desc' ? -1 : 1;
+    list.sort((a, b) => {
+      if (sortBy === 'deliveryDate') {
+        const aHas = !!a.deliveryDate, bHas = !!b.deliveryDate;
+        if (aHas && bHas) return dir * a.deliveryDate.localeCompare(b.deliveryDate);
+        if (aHas) return -1;
+        if (bHas) return 1;
+        return (b.modifiedAt || '').localeCompare(a.modifiedAt || '');
+      }
+      if (sortBy === 'scheduledDate') {
+        const ad = a.scheduledDate || a.broadcastDate;
+        const bd = b.scheduledDate || b.broadcastDate;
+        const aHas = !!ad, bHas = !!bd;
+        if (aHas && bHas) return dir * ad.localeCompare(bd);
+        if (aHas) return -1;
+        if (bHas) return 1;
+        return (b.modifiedAt || '').localeCompare(a.modifiedAt || '');
+      }
+      if (sortBy === 'origin') {
+        const ao = ORIGINS.find(o => o.id === a.origin)?.labelFr || '';
+        const bo = ORIGINS.find(o => o.id === b.origin)?.labelFr || '';
+        return dir * ao.localeCompare(bo);
+      }
+      if (sortBy === 'status') {
+        return dir * (STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status));
+      }
+      return 0;
+    });
+    return list;
+  }, [state.subjects, filters, sortBy, sortDir, role, currentUser]);
+
+  const toggleFilter = (key, val) => setFilters(f => ({ ...f, [key]: f[key].includes(val) ? f[key].filter(v => v !== val) : [...f[key], val] }));
+
+  return (
+    <div className="p-6 max-w-[1800px] mx-auto">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold">Liste des sujets</h1>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={onShare}><Icon name="share" /> Partager</Button>
+          {(role === 'editor' || role === 'editor-in-chief' || role === 'admin') && <Button variant="primary" onClick={onCreate}><Icon name="plus" /> Nouveau sujet</Button>}
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200/70 p-4 mb-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="relative flex-1 min-w-[280px]">
+            <Icon name="search" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <input type="text" value={filters.search} onChange={e => setFilters(f => ({ ...f, search: e.target.value }))} placeholder="Rechercher par numéro EM ou titre…" className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-md bg-white focus:outline-none focus:border-[#FD4600]" />
+          </div>
+          <MultiSelectDropdown label="Statut" selected={filters.status} onChange={v => setFilters(f => ({ ...f, status: v }))} options={Object.entries(STATUSES).map(([k, s]) => ({ value: k, label: s.labelFr }))} />
+          <MultiSelectDropdown label="Origine" selected={filters.origin} onChange={v => setFilters(f => ({ ...f, origin: v }))} options={ORIGINS.filter(o => o.active).map(o => ({ value: o.id, label: o.labelFr }))} />
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200/70 overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 border-b border-gray-200 text-left text-[11px] uppercase text-gray-600">
+            <tr>
+              <th className="px-3 py-2 font-medium">Numéro EM</th>
+              <th className="px-3 py-2 font-medium">Titre</th>
+              <th className="px-3 py-2 font-medium cursor-pointer hover:text-[#FD4600] select-none" onClick={() => handleSort('origin')}>Origine {sortArrow('origin')}</th>
+              <th className="px-3 py-2 font-medium">Rédacteur</th>
+              <th className="px-3 py-2 font-medium">Rédaction</th>
+              <th className="px-3 py-2 font-medium">Lieux</th>
+              <th className="px-3 py-2 font-medium cursor-pointer hover:text-[#FD4600] select-none" onClick={() => handleSort('deliveryDate')}>Date livraison {sortArrow('deliveryDate')}</th>
+              <th className="px-3 py-2 font-medium cursor-pointer hover:text-[#FD4600] select-none" onClick={() => handleSort('scheduledDate')}>Date diffusion {sortArrow('scheduledDate')}</th>
+              <th className="px-3 py-2 font-medium cursor-pointer hover:text-[#FD4600] select-none" onClick={() => handleSort('status')}>Statut {sortArrow('status')}</th>
+              <th className="px-3 py-2"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {subjects.length === 0 && (
+              <tr><td colSpan="10" className="px-3 py-12 text-center text-gray-500">
+                <div className="flex flex-col items-center gap-2">
+                  <Icon name="search" className="w-8 h-8 text-gray-300" />
+                  <div>Aucun sujet ne correspond à vos critères.</div>
+                  {filters.search || filters.status.length || filters.origin.length ? <Button variant="ghost" size="sm" onClick={() => setFilters({ search: '', status: [], origin: [] })}>Réinitialiser les filtres</Button> : null}
+                </div>
+              </td></tr>
+            )}
+            {subjects.map((s, idx) => {
+              const origin = ORIGINS.find(o => o.id === s.origin);
+              const editor = USERS.find(u => u.id === s.editor);
+              return (
+                <tr key={s.id} className={`border-b border-gray-200/50 hover:bg-[#FFF3EE] cursor-pointer ${idx % 2 ? 'bg-[#F8F8F8]' : ''}`} onClick={() => onOpenSubject(s)}>
+                  <td className="px-3 py-2.5 font-mono text-xs text-gray-600">{s.emNumber || '—'}</td>
+                  <td className="px-3 py-2.5 font-medium">{s.title}</td>
+                  <td className="px-3 py-2.5 font-medium text-[#778BB1]">{origin?.labelFr || '—'}</td>
+                  <td className="px-3 py-2.5">{editor ? <Avatar user={editor} size="w-7 h-7" variant="secondary" title={`${editor.firstName} ${editor.lastName}`} /> : <span className="text-gray-400">—</span>}</td>
+                  <td className="px-3 py-2.5 text-gray-700 text-xs">{s.redaction || <span className="text-gray-400">—</span>}</td>
+                  <td className="px-3 py-2.5 text-gray-600 text-xs">{s.locations || '—'}</td>
+                  <td className="px-3 py-2.5 text-xs">{fmtDate(s.deliveryDate)}</td>
+                  <td className="px-3 py-2.5 text-xs">{fmtDate(s.scheduledDate || s.broadcastDate)}</td>
+                  <td className="px-3 py-2.5"><StatusBadge status={s.status} /></td>
+                  <td className="px-3 py-2.5 text-right">
+                    <button onClick={e => { e.stopPropagation(); onOpenSubject(s); }} className="text-gray-500 hover:text-[#FD4600]"><Icon name="edit" /></button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 text-xs text-gray-500">{subjects.length} sujet{subjects.length > 1 ? 's' : ''} {role === 'editor' ? `· vue limitée à ${ORIGINS.find(o => o.id === currentUser.origin)?.labelFr}` : ''}</div>
+    </div>
+  );
+};
+
+/* =====================================================================
+   SUBJECT FORM (CREATE / EDIT / VIEW)
+   ===================================================================== */
+const SubjectForm = ({ open, onClose, subject, role, currentUser, state, setState, onDelete, onLink, onShare }) => {
+  const [draft, setDraft] = useState(subject || {});
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const isNew = !subject?.id;
+  const canEdit = !!(role === 'admin' || role === 'editor-in-chief' || (role === 'editor' && (isNew || subject.origin === currentUser.origin)));
+  const canDelete = canEdit && !isNew && (role === 'admin' || role === 'editor-in-chief' || !subject.emNumber);
+  const canLink = (role === 'admin' || role === 'editor-in-chief') && !isNew && subject.status === 'in_production';
+
+  useEffect(() => { setDraft(subject || { status: 'accepted', origin: role === 'editor' ? currentUser.origin : '', editor: currentUser.id }); }, [subject, currentUser, role]);
+
+  const save = () => {
+    if (!draft.title || !draft.origin || !draft.editor) {
+      alert('Titre, origine et rédacteur sont obligatoires.');
+      return;
+    }
+    let next = { ...draft, modifiedAt: new Date().toISOString() };
+    if (isNew) {
+      next.id = 's' + Date.now();
+      next.status = next.deliveryDate ? 'in_production' : 'accepted';
+    } else if (next.deliveryDate && draft.status === 'accepted') {
+      next.status = 'in_production';
+    }
+    setState(st => ({ ...st, subjects: isNew ? [...st.subjects, next] : st.subjects.map(x => x.id === next.id ? next : x) }));
+    onClose();
+  };
+
+  if (!open) return null;
+  const origin = ORIGINS.find(o => o.id === draft.origin);
+  const editor = USERS.find(u => u.id === draft.editor);
+
+  return (
+    <Modal open={open} onClose={onClose} title={isNew ? "Nouveau sujet" : "Édition du sujet"} width="max-w-4xl" footer={
+      <Fragment>
+        {canDelete && <Button variant="danger" onClick={() => setConfirmDelete(true)}><Icon name="trash" /> Supprimer</Button>}
+        {!isNew && <Button variant="outline" onClick={() => onShare(draft)}><Icon name="share" /> Partager</Button>}
+        {canLink && <Button variant="outline" onClick={() => onLink(draft)}><Icon name="link" /> Link to program</Button>}
+        <div className="flex-1"></div>
+        <Button variant="outline" onClick={onClose}>Annuler</Button>
+        {canEdit && <Button variant="primary" onClick={save}><Icon name="check" /> Enregistrer</Button>}
+      </Fragment>
+    }>
+      <div className="space-y-4">
+        {!isNew && (
+          <div className="flex items-center gap-2 flex-wrap pb-3 border-b border-gray-200/60">
+            <StatusBadge status={draft.status} />
+            <span className="text-sm font-medium text-[#778BB1]">{origin?.labelFr}</span>
+            {draft.emNumber && <span className="font-mono text-xs text-gray-600">EM {draft.emNumber}</span>}
+            {!canEdit && <span className="ml-auto text-[11px] text-gray-500 italic flex items-center gap-1"><Icon name="eye" className="w-3.5 h-3.5" /> Lecture seule (sujet d'une autre origine)</span>}
+          </div>
+        )}
+
+        <Input label="Titre" value={draft.title} onChange={v => setDraft(d => ({ ...d, title: v }))} required disabled={!canEdit} />
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <Select label="Origine" value={draft.origin} onChange={v => setDraft(d => ({ ...d, origin: v }))} required disabled={!canEdit || role === 'editor'} placeholder="Sélectionner…" options={ORIGINS.filter(o => o.active).map(o => ({ value: o.id, label: o.labelFr }))} />
+            <p className="text-[11px] text-gray-500 mt-1">Pôle d'origine du sujet (NDR, SWR, ARTE France…).</p>
+          </div>
+          <Input label="Rédaction" value={draft.redaction} onChange={v => setDraft(d => ({ ...d, redaction: v }))} disabled={!canEdit} placeholder="Champ libre" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <Select label="Rédacteur" value={draft.editor} onChange={v => setDraft(d => ({ ...d, editor: v }))} required disabled={!canEdit} placeholder="Sélectionner…" options={USERS.map(u => ({ value: u.id, label: `${u.firstName} ${u.lastName}` }))} />
+          <Input label="Auteur / Société de production" value={draft.author} onChange={v => setDraft(d => ({ ...d, author: v }))} disabled={!canEdit} />
+        </div>
+
+        <div>
+          <Input type="date" label="Date de livraison prévue" value={draft.deliveryDate} onChange={v => setDraft(d => ({ ...d, deliveryDate: v }))} disabled={!canEdit} />
+          {(draft.status === 'accepted' || !draft.status) && <p className="text-[11px] text-gray-500 mt-1">La saisie d'une date fait passer le sujet à <em>En production</em>.</p>}
+        </div>
+
+        <div className="pt-2 pb-1 border-t border-gray-100 -mx-1 mt-2"></div>
+        <div className="text-[11px] uppercase font-semibold text-gray-400 tracking-wider mb-1">Contenu éditorial</div>
+
+        <TextArea label="Quelle histoire est racontée ?" value={draft.story} onChange={v => setDraft(d => ({ ...d, story: v }))} disabled={!canEdit} />
+        <TextArea label="Quel est le personnage dont on raconte l'histoire ?" value={draft.protagonist} onChange={v => setDraft(d => ({ ...d, protagonist: v }))} disabled={!canEdit} />
+        <TextArea label="Objectif / défi des protagonistes" value={draft.goal} onChange={v => setDraft(d => ({ ...d, goal: v }))} disabled={!canEdit} />
+        <TextArea label="Actions filmables pertinentes" value={draft.actions} onChange={v => setDraft(d => ({ ...d, actions: v }))} disabled={!canEdit} />
+        <TextArea label="Pertinence européenne" value={draft.relevance} onChange={v => setDraft(d => ({ ...d, relevance: v }))} disabled={!canEdit} />
+        <Input label="Lieux de tournage" value={draft.locations} onChange={v => setDraft(d => ({ ...d, locations: v }))} disabled={!canEdit} />
+        <TextArea label="État de la recherche / engagements" value={draft.research} onChange={v => setDraft(d => ({ ...d, research: v }))} disabled={!canEdit} />
+
+        {state.settings.customFields.map(cf => (
+          cf.visible !== false && (
+            cf.type === 'textarea'
+              ? <TextArea key={cf.id} label={cf.labelFr} value={draft[cf.code]} onChange={v => setDraft(d => ({ ...d, [cf.code]: v }))} disabled={!canEdit} />
+              : <Input key={cf.id} label={cf.labelFr} value={draft[cf.code]} onChange={v => setDraft(d => ({ ...d, [cf.code]: v }))} disabled={!canEdit} />
+          )
+        ))}
+      </div>
+
+      <ConfirmDialog open={confirmDelete} title="Supprimer ce sujet ?" danger confirmLabel="Supprimer définitivement"
+        message={draft.emNumber ? `Ce sujet est lié au programme ${draft.emNumber}. La suppression libérera également la liaison EM. Confirmer ?` : "Cette action est définitive. Confirmer la suppression du sujet ?"}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={() => { onDelete(draft); setConfirmDelete(false); onClose(); }} />
+    </Modal>
+  );
+};
+
+/* =====================================================================
+   LINK TO PROGRAM
+   ===================================================================== */
+const FAKE_EM_AVAILABLE = [
+  { number: '144331-009-A', producedFor: 'ndr' },
+  { number: '144332-010-A', producedFor: 'ndr' },
+  { number: '144333-011-A', producedFor: 'arte-fr' },
+  { number: '144334-012-A', producedFor: 'swr' },
+  { number: '144335-013-A', producedFor: 'arte-fr' },
+  { number: '144336-014-A', producedFor: 'wdr' },
+];
+const LinkProgramModal = ({ open, subject, onClose, onConfirm }) => {
+  const [selected, setSelected] = useState(null);
+  if (!open || !subject) return null;
+  const list = FAKE_EM_AVAILABLE.filter(e => e.producedFor === subject.origin);
+  return (
+    <Modal open={open} onClose={onClose} title="Lier le sujet à un numéro EM" width="max-w-md" footer={
+      <Fragment>
+        <Button variant="outline" onClick={onClose}>Annuler</Button>
+        <Button variant="primary" disabled={!selected} onClick={() => { onConfirm(selected); onClose(); setSelected(null); }}><Icon name="link" /> Lier</Button>
+      </Fragment>
+    }>
+      <p className="text-sm text-gray-600 mb-3">Numéros EM disponibles pour l'origine <strong>{ORIGINS.find(o => o.id === subject.origin)?.labelFr}</strong> :</p>
+      <div className="space-y-1 max-h-64 overflow-y-auto">
+        {list.length === 0 && <div className="text-sm text-gray-500 italic p-3">Aucun numéro EM disponible pour cette origine.</div>}
+        {list.map(e => (
+          <button key={e.number} onClick={() => setSelected(e.number)} className={`w-full text-left px-3 py-2 rounded border ${selected === e.number ? 'border-[#FD4600] bg-[#FFF3EE]' : 'border-gray-200 hover:bg-gray-50'}`}>
+            <span className="font-mono text-sm">{e.number}</span>
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-gray-500 mt-3">À la validation, le titre du sujet écrasera le titre du programme dans APIOS.</p>
+    </Modal>
+  );
+};
+
+/* =====================================================================
+   CALENDAR VIEW
+   ===================================================================== */
+const fmtDate = d => d ? new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+const ymd = d => d instanceof Date ? d.toISOString().slice(0,10) : d;
+const startOfWeek = d => { const x = new Date(d); const day = x.getDay() || 7; x.setDate(x.getDate() - day + 1); x.setHours(0,0,0,0); return x; };
+
+const CalendarView = ({ state, setState, role, currentUser, onOpenSubject, onShare }) => {
+  const today = new Date('2026-06-01'); // demo "today"
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [search, setSearch] = useState('');
+  const [originFilter, setOriginFilter] = useState([]);
+  const [draggedItem, setDraggedItem] = useState(null);
+  const [activePanel, setActivePanel] = useState('unscheduled'); // unscheduled | rebroadcasts | events
+  const [newEventTitle, setNewEventTitle] = useState('');
+  const [confirmRemove, setConfirmRemove] = useState(null);
+
+  const toggleOriginFilter = (id) => setOriginFilter(o => o.includes(id) ? o.filter(x => x !== id) : [...o, id]);
+  const matchesOrigin = (origin) => !originFilter.length || originFilter.includes(origin);
+  const searchLower = (search || '').toLowerCase();
+  const matchesSearch = (item) => !searchLower || (item.title || '').toLowerCase().includes(searchLower) || (item.emNumber || '').toLowerCase().includes(searchLower);
+
+  const showPanel = role === 'admin' || role === 'editor-in-chief';
+  const weeks = useMemo(() => {
+    const start = startOfWeek(today);
+    return Array.from({ length: 12 }).map((_, w) => {
+      const ws = new Date(start); ws.setDate(start.getDate() + (w + weekOffset) * 7);
+      const days = Array.from({ length: 5 }).map((_, d) => { const x = new Date(ws); x.setDate(ws.getDate() + d); return x; });
+      const weekNum = Math.ceil((((ws - new Date(ws.getFullYear(),0,1))/86400000) + 1)/7);
+      return { weekNum, days };
+    });
+  }, [weekOffset]);
+
+  const unscheduled = state.subjects.filter(s => s.status === 'in_production' && s.emNumber && matchesSearch(s) && matchesOrigin(s.origin));
+  const rebroadcasts = state.rebroadcasts.filter(r => matchesSearch(r) && matchesOrigin(r.origin));
+  const events = state.events;
+
+  const itemsForDay = (date) => {
+    const k = ymd(date);
+    const subs = state.subjects.filter(s => s.status === 'scheduled' && s.scheduledDate === k && matchesSearch(s) && matchesOrigin(s.origin)).map(s => ({ kind: 'subject', data: s }));
+    const rebs = state.scheduledRebroadcasts.filter(r => r.date === k && matchesSearch(r) && matchesOrigin(r.origin)).map(r => ({ kind: 'rebroadcast', data: r }));
+    const evs  = state.scheduledEvents.filter(e => e.date === k && (!searchLower || (e.title || '').toLowerCase().includes(searchLower))).map(e => ({ kind: 'event', data: e }));
+    return [...evs, ...subs, ...rebs];
+  };
+
+  const handleDrop = (date, ev) => {
+    ev.preventDefault();
+    ev.currentTarget.classList.remove('drag-over');
+    if (!draggedItem || !showPanel) return;
+    const k = ymd(date);
+    setState(st => {
+      if (draggedItem.kind === 'subject') {
+        return { ...st, subjects: st.subjects.map(s => s.id === draggedItem.data.id ? { ...s, status: 'scheduled', scheduledDate: k } : s) };
+      } else if (draggedItem.kind === 'rebroadcast') {
+        return { ...st, scheduledRebroadcasts: [...st.scheduledRebroadcasts, { id: 'sr' + Date.now(), rebroadcastId: draggedItem.data.id, date: k, title: draggedItem.data.title, emNumber: draggedItem.data.emNumber, origin: draggedItem.data.origin, lastBroadcast: draggedItem.data.lastBroadcast }] };
+      } else if (draggedItem.kind === 'event') {
+        return { ...st, scheduledEvents: [...st.scheduledEvents, { id: 'se' + Date.now(), eventId: draggedItem.data.id, date: k, title: draggedItem.data.title }] };
+      } else if (draggedItem.kind === 'placedSubject') {
+        return { ...st, subjects: st.subjects.map(s => s.id === draggedItem.data.id ? { ...s, scheduledDate: k } : s) };
+      } else if (draggedItem.kind === 'placedRebroadcast') {
+        return { ...st, scheduledRebroadcasts: st.scheduledRebroadcasts.map(r => r.id === draggedItem.data.id ? { ...r, date: k } : r) };
+      } else if (draggedItem.kind === 'placedEvent') {
+        return { ...st, scheduledEvents: st.scheduledEvents.map(e => e.id === draggedItem.data.id ? { ...e, date: k } : e) };
+      }
+      return st;
+    });
+    setDraggedItem(null);
+  };
+
+  const removePlaced = (item) => {
+    setState(st => {
+      if (item.kind === 'subject') {
+        return { ...st, subjects: st.subjects.map(s => s.id === item.data.id ? { ...s, status: 'in_production', scheduledDate: null } : s) };
+      } else if (item.kind === 'rebroadcast') {
+        return { ...st, scheduledRebroadcasts: st.scheduledRebroadcasts.filter(r => r.id !== item.data.id) };
+      } else if (item.kind === 'event') {
+        return { ...st, scheduledEvents: st.scheduledEvents.filter(e => e.id !== item.data.id) };
+      }
+      return st;
+    });
+  };
+
+  const createEvent = () => {
+    if (!newEventTitle.trim()) return;
+    setState(st => ({ ...st, events: [...st.events, { id: 'ev' + Date.now(), title: newEventTitle.trim(), scheduledDate: null }] }));
+    setNewEventTitle('');
+  };
+
+  return (
+    <div className="p-6 max-w-[1800px] mx-auto">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-2xl font-bold">Calendrier</h1>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={onShare}><Icon name="share" /> Partager</Button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200/70 p-4 mb-4 flex items-center gap-x-6 gap-y-3 flex-wrap">
+        <div className="relative flex-1 min-w-[260px]">
+          <Icon name="search" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+          <input type="text" value={search} onChange={e => setSearch(e.target.value)} placeholder="Rechercher par numéro EM ou titre…" className="w-full pl-9 pr-3 py-2 text-sm border border-gray-200 rounded-md bg-white focus:outline-none focus:border-[#FD4600]" />
+        </div>
+        <MultiSelectDropdown label="Origine" selected={originFilter} onChange={setOriginFilter} options={ORIGINS.filter(o => o.active).map(o => ({ value: o.id, label: o.labelFr }))} />
+        <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setOriginFilter([]); }} disabled={!search && !originFilter.length}>Réinitialiser</Button>
+      </div>
+
+      <div className="flex items-center gap-2 mb-3 px-1">
+        <Button variant="outline" size="sm" onClick={() => setWeekOffset(o => o - 4)}><Icon name="chevronLeft" /> 4 semaines</Button>
+        <Button variant="outline" size="sm" onClick={() => setWeekOffset(0)}>Semaine en cours</Button>
+        <Button variant="outline" size="sm" onClick={() => setWeekOffset(o => o + 4)}>4 semaines <Icon name="chevronRight" /></Button>
+      </div>
+
+      <div className="flex gap-4">
+        <div className={`${showPanel ? 'flex-1' : 'w-full'} min-w-0`}>
+          <div className="grid grid-cols-[60px_repeat(5,1fr)] gap-2 mb-2 text-[11px] uppercase font-semibold text-gray-500 sticky top-0 bg-[#F0F0F1] z-10 pt-1">
+            <div></div>
+            <div className="px-3 py-2">Lundi</div>
+            <div className="px-3 py-2">Mardi</div>
+            <div className="px-3 py-2">Mercredi</div>
+            <div className="px-3 py-2">Jeudi</div>
+            <div className="px-3 py-2">Vendredi</div>
+          </div>
+          <div className="max-h-[calc(100vh-260px)] overflow-y-auto scrollbar-thin pr-1">
+            {weeks.map((wk, i) => (
+              <div key={i} className="grid grid-cols-[60px_repeat(5,1fr)] gap-2 mb-2">
+                <div className="rounded-lg flex flex-col items-center justify-center py-3 bg-white/50">
+                  <span className="text-[9px] uppercase text-gray-400 tracking-wider">PW</span>
+                  <span className="text-base font-semibold text-gray-600">{String(wk.weekNum).padStart(2,'0')}</span>
+                </div>
+                {wk.days.map((day, di) => {
+                  const items = itemsForDay(day);
+                  return (
+                    <div key={di} className={`min-h-[140px] p-2.5 bg-white rounded-lg shadow-sm transition border border-transparent hover:shadow-md`}
+                      onDragOver={e => { if (showPanel) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); } }}
+                      onDragLeave={e => e.currentTarget.classList.remove('drag-over')}
+                      onDrop={e => handleDrop(day, e)}>
+                      <div className="text-[11px] text-gray-400 mb-1.5 font-medium">{String(day.getDate()).padStart(2,'0')}</div>
+                      <div className="space-y-1.5">
+                        {items.map((it, j) => <CalendarCard key={it.kind + '-' + (it.data.id || j)} item={it} role={role} onOpen={() => it.kind === 'subject' && onOpenSubject(it.data)} onDragStart={() => setDraggedItem({ kind: 'placed' + it.kind.charAt(0).toUpperCase() + it.kind.slice(1), data: it.data })} onRemove={() => setConfirmRemove(it)} />)}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {showPanel && (
+          <div className="w-80 bg-white rounded-lg shadow-sm border border-gray-200/70 flex flex-col max-h-[calc(100vh-200px)]">
+            <div className="border-b border-gray-200 flex">
+              {['unscheduled', 'rebroadcasts', 'events'].map(p => (
+                <button key={p} onClick={() => setActivePanel(p)} className={`flex-1 py-2 text-xs font-medium border-b-2 ${activePanel === p ? 'border-[#FD4600] text-[#FD4600]' : 'border-transparent text-gray-500'}`}>
+                  {p === 'unscheduled' ? 'À planifier' : p === 'rebroadcasts' ? 'Rediffusions' : 'Événements'}
+                </button>
+              ))}
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 scrollbar-thin space-y-2">
+              {activePanel === 'unscheduled' && unscheduled.map(s => (
+                <PanelCard key={s.id} draggable onDragStart={() => setDraggedItem({ kind: 'subject', data: s })} onClick={() => onOpenSubject(s)}>
+                  <div className="text-[10px] uppercase font-bold text-[#FD4600] mb-1">1ère diffusion</div>
+                  <div className="font-mono text-[10px] text-gray-500">{s.emNumber}</div>
+                  <div className="font-medium text-sm mt-1 leading-tight">{s.title}</div>
+                  <div className="flex items-center gap-2 mt-2 flex-wrap">
+                    <span className="text-[11px] font-semibold text-[#778BB1]">{ORIGINS.find(o => o.id === s.origin)?.labelFr}</span>
+                    <span className="text-[11px] text-gray-500">{fmtDate(s.deliveryDate)}</span>
+                  </div>
+                </PanelCard>
+              ))}
+              {activePanel === 'rebroadcasts' && rebroadcasts.map(r => (
+                <PanelCard key={r.id} draggable onDragStart={() => setDraggedItem({ kind: 'rebroadcast', data: r })}>
+                  <div className="text-[10px] uppercase font-bold text-[#FD4600] mb-1">Rediffusion</div>
+                  <div className="font-medium text-sm leading-tight">{r.title}</div>
+                  <div className="flex items-center gap-2 mt-2 flex-wrap">
+                    <span className="text-[11px] font-semibold text-[#778BB1]">{ORIGINS.find(o => o.id === r.origin)?.labelFr || '—'}</span>
+                    <span className="text-[11px] text-gray-500">{fmtDate(r.lastBroadcast)}</span>
+                  </div>
+                  <div className="text-[10px] text-gray-400 mt-1">{r.count} diff. au total</div>
+                </PanelCard>
+              ))}
+              {activePanel === 'events' && (
+                <Fragment>
+                  <div className="flex gap-1 mb-2">
+                    <input value={newEventTitle} onChange={e => setNewEventTitle(e.target.value)} placeholder="Nouvel événement…" className="flex-1 px-2 py-1.5 text-xs border border-gray-200 rounded focus:outline-none focus:border-[#FD4600]" />
+                    <Button size="sm" variant="primary" onClick={createEvent}><Icon name="plus" /></Button>
+                  </div>
+                  {events.map(e => (
+                    <PanelCard key={e.id} draggable variant="event" onDragStart={() => setDraggedItem({ kind: 'event', data: e })}>
+                      <div className="text-[10px] uppercase font-bold text-[#FD4600] mb-1">Événement</div>
+                      <div className="font-medium text-sm leading-tight">{e.title}</div>
+                    </PanelCard>
+                  ))}
+                </Fragment>
+              )}
+            </div>
+            <div className="text-[10px] text-gray-400 px-3 py-2 border-t border-gray-200/50">Glissez les éléments dans le calendrier</div>
+          </div>
+        )}
+      </div>
+
+      <ConfirmDialog open={!!confirmRemove} title="Retirer du calendrier ?" danger confirmLabel="Retirer"
+        message={confirmRemove?.kind === 'subject' ? "Le sujet repassera au statut « En production »." : "L'élément sera retiré du calendrier."}
+        onCancel={() => setConfirmRemove(null)}
+        onConfirm={() => { removePlaced(confirmRemove); setConfirmRemove(null); }} />
+    </div>
+  );
+};
+
+const PanelCard = ({ children, draggable, onDragStart, onClick, variant = 'default' }) => {
+  const bg = variant === 'event' ? 'bg-[#FFEFE2]' : 'bg-[#F8F8F8]';
+  return (
+    <div draggable={draggable} onDragStart={onDragStart} onClick={onClick} className={`${bg} rounded-md p-2.5 hover:shadow-md transition ${onClick ? 'cursor-pointer' : ''}`}>{children}</div>
+  );
+};
+
+const CalendarCard = ({ item, role, onOpen, onDragStart, onRemove }) => {
+  const canMove = role === 'admin' || role === 'editor-in-chief';
+  if (item.kind === 'subject') {
+    const s = item.data;
+    return (
+      <div draggable={canMove} onDragStart={onDragStart} onClick={onOpen} className="bg-[#F8F8F8] rounded-md p-2 hover:shadow-md transition group cursor-pointer">
+        <div className="flex items-start justify-between">
+          <div className="text-[9px] uppercase font-bold text-[#FD4600]">1ère diffusion</div>
+          {canMove && <button onClick={e => { e.stopPropagation(); onRemove(); }} className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-[#F31830]"><Icon name="trash" className="w-3 h-3" /></button>}
+        </div>
+        <div className="font-mono text-[9px] text-gray-500 mt-1">{s.emNumber}</div>
+        <div className="text-xs font-medium leading-tight mt-1">{s.title}</div>
+        <div className="flex items-center gap-2 mt-2 flex-wrap">
+          <span className="text-[10px] font-semibold text-[#778BB1]">{ORIGINS.find(o => o.id === s.origin)?.labelFr}</span>
+          <span className="text-[10px] text-gray-500">{fmtDate(s.deliveryDate)}</span>
+        </div>
+      </div>
+    );
+  }
+  if (item.kind === 'rebroadcast') {
+    const r = item.data;
+    return (
+      <div draggable={canMove} onDragStart={onDragStart} className="bg-[#F8F8F8] rounded-md p-2 hover:shadow-md transition group">
+        <div className="flex items-start justify-between">
+          <div className="text-[9px] uppercase font-bold text-[#FD4600]">Rediffusion</div>
+          {canMove && <button onClick={onRemove} className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-[#F31830]"><Icon name="trash" className="w-3 h-3" /></button>}
+        </div>
+        <div className="text-xs font-medium leading-tight mt-1">{r.title}</div>
+        <div className="flex items-center gap-2 mt-2 flex-wrap">
+          <span className="text-[10px] font-semibold text-[#778BB1]">{ORIGINS.find(o => o.id === r.origin)?.labelFr || '—'}</span>
+          <span className="text-[10px] text-gray-500">{fmtDate(r.lastBroadcast)}</span>
+        </div>
+      </div>
+    );
+  }
+  if (item.kind === 'event') {
+    return (
+      <div draggable={canMove} onDragStart={onDragStart} className="bg-[#FFEFE2] rounded-md p-2 hover:shadow-md transition group">
+        <div className="flex items-start justify-between">
+          <div className="text-[9px] uppercase font-bold text-[#FD4600]">Événement</div>
+          {canMove && <button onClick={onRemove} className="opacity-0 group-hover:opacity-100 text-gray-400 hover:text-[#F31830]"><Icon name="trash" className="w-3 h-3" /></button>}
+        </div>
+        <div className="text-xs font-medium leading-tight mt-1">{item.data.title}</div>
+      </div>
+    );
+  }
+  return null;
+};
+
+/* =====================================================================
+   SETTINGS
+   ===================================================================== */
+const Settings = ({ state, setState, role, currentUser, onSimulate }) => {
+  const [section, setSection] = useState('users');
+  if (role !== 'admin') {
+    return <div className="p-6"><div className="bg-amber-50 border border-amber-200 rounded p-4 text-sm text-amber-800"><Icon name="alert" className="inline w-4 h-4 mr-1" /> L'accès aux Settings est réservé aux administrateurs.</div></div>;
+  }
+  const sections = [
+    { id: 'users', label: 'Utilisateurs', icon: 'users' },
+    { id: 'fields', label: 'Champs du formulaire', icon: 'list' },
+    { id: 'statuses', label: 'Statuts', icon: 'check' },
+    { id: 'origins', label: 'Origines', icon: 'globe' },
+  ];
+  return (
+    <div className="p-6 max-w-[1600px] mx-auto">
+      <h1 className="text-2xl font-bold mb-4">Settings · ARTE Regards</h1>
+      <div className="flex gap-6">
+        <div className="w-56 flex-shrink-0">
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200/70 overflow-hidden">
+            {sections.map(s => (
+              <button key={s.id} onClick={() => setSection(s.id)} className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 border-l-4 ${section === s.id ? 'border-[#FD4600] bg-[#FFF3EE] font-medium' : 'border-transparent hover:bg-gray-50'}`}>
+                <Icon name={s.icon} className="w-4 h-4" /> {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 min-w-0">
+          {section === 'users' && <SettingsUsers state={state} setState={setState} currentUser={currentUser} onSimulate={onSimulate} />}
+          {section === 'fields' && <SettingsFields state={state} setState={setState} />}
+          {section === 'statuses' && <SettingsStatuses state={state} setState={setState} />}
+          {section === 'origins' && <SettingsOrigins state={state} setState={setState} />}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SettingsUsers = ({ state, setState, currentUser, onSimulate }) => {
+  const [editing, setEditing] = useState(null);
+  return (
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200/70">
+      <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+        <h2 className="font-semibold">Utilisateurs ({state.users.length})</h2>
+      </div>
+      <table className="w-full text-sm">
+        <thead className="bg-gray-50 text-[11px] uppercase text-gray-600 border-b border-gray-200">
+          <tr><th className="px-4 py-2 text-left">Nom</th><th className="px-4 py-2 text-left">Email</th><th className="px-4 py-2 text-left">Origine</th><th className="px-4 py-2 text-left">Rôle</th><th></th></tr>
+        </thead>
+        <tbody>
+          {state.users.map((u, i) => (
+            <tr key={u.id} className={`border-b border-gray-200/50 ${i % 2 ? 'bg-[#F8F8F8]' : ''}`}>
+              <td className="px-4 py-2.5 flex items-center gap-2"><Avatar user={u} size="w-7 h-7" /> {u.firstName} {u.lastName}</td>
+              <td className="px-4 py-2.5 text-gray-600 text-xs">{u.email}</td>
+              <td className="px-4 py-2.5 text-[#778BB1]">{ORIGINS.find(o => o.id === u.origin)?.labelFr || <em className="text-gray-400">Non renseignée</em>}</td>
+              <td className="px-4 py-2.5">{u.role ? <StatusBadge status="scheduled" /> : null} <span className="ml-1">{u.role || <em className="text-gray-400 text-xs">Lecture</em>}</span></td>
+              <td className="px-4 py-2.5 text-right space-x-1">
+                <button onClick={() => setEditing(u)} className="text-gray-500 hover:text-[#FD4600]"><Icon name="edit" /></button>
+                {u.id !== currentUser.id && <button onClick={() => onSimulate(u)} className="text-gray-500 hover:text-[#FD4600] text-xs underline">Simuler</button>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={`Éditer ${editing?.firstName} ${editing?.lastName}`} width="max-w-lg" footer={
+        <Fragment>
+          <Button variant="outline" onClick={() => setEditing(null)}>Annuler</Button>
+          <Button variant="primary" onClick={() => { setState(st => ({ ...st, users: st.users.map(u => u.id === editing.id ? editing : u) })); setEditing(null); }}><Icon name="check" /> Enregistrer</Button>
+        </Fragment>
+      }>
+        {editing && (
+          <div className="space-y-4">
+            <Select label="Origine" value={editing.origin || ''} onChange={v => setEditing(e => ({ ...e, origin: v || null }))} placeholder="Non renseignée" options={ORIGINS.filter(o => o.active).map(o => ({ value: o.id, label: o.labelFr }))} />
+            <Select label="Rôle éditorial" value={editing.role || ''} onChange={v => setEditing(e => ({ ...e, role: v || null }))} placeholder="Lecture par défaut (aucun rôle)" options={[
+              { value: 'editor', label: 'Editor' },
+              { value: 'editor-in-chief', label: 'Editor-in-chief' },
+              { value: 'admin', label: 'Admin' },
+            ]} />
+            {editing.role === 'editor' && !editing.origin && <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs p-2 rounded"><Icon name="alert" className="inline w-3.5 h-3.5 mr-1" /> Un Editor doit avoir une origine renseignée.</div>}
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};
+
+const SettingsFields = ({ state, setState }) => {
+  const [editingField, setEditingField] = useState(null);
+  const structural = [
+    { code: 'title', labelFr: 'Titre', type: 'text', required: true, structural: true, deletable: false, hideable: false },
+    { code: 'emNumber', labelFr: 'Numéro EM', type: 'reference', required: false, structural: true, deletable: false, hideable: false },
+    { code: 'deliveryDate', labelFr: 'Date de livraison', type: 'date', required: false, structural: true, deletable: false, hideable: true },
+    { code: 'origin', labelFr: 'Origine', type: 'dropdown', required: true, structural: true, deletable: false, hideable: false },
+    { code: 'editor', labelFr: 'Rédacteur', type: 'reference', required: true, structural: true, deletable: false, hideable: false },
+    { code: 'status', labelFr: 'Statut', type: 'enum', required: true, structural: true, deletable: false, hideable: false },
+  ];
+  return (
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200/70">
+      <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+        <h2 className="font-semibold">Champs du formulaire de sujet</h2>
+        <Button variant="primary" size="sm" onClick={() => setEditingField({ id: 'new', labelFr: '', labelDe: '', type: 'text', required: false, visible: true })}><Icon name="plus" /> Ajouter un champ</Button>
+      </div>
+      <div className="divide-y divide-[#C6C6C6]/50">
+        <div className="px-4 py-2 text-[11px] uppercase font-semibold text-gray-500 bg-gray-50">Champs structurants</div>
+        {structural.map(f => (
+          <div key={f.code} className="px-4 py-3 flex items-center gap-3">
+            <Icon name="grip" className="w-4 h-4 text-gray-300" />
+            <div className="flex-1">
+              <div className="text-sm font-medium">{f.labelFr}</div>
+              <div className="text-[11px] text-gray-500">{f.type} · structurant{f.required ? ' · obligatoire' : ''}</div>
+            </div>
+            <span className="text-[10px] uppercase bg-gray-100 text-gray-600 px-2 py-0.5 rounded">protégé</span>
+          </div>
+        ))}
+        <div className="px-4 py-2 text-[11px] uppercase font-semibold text-gray-500 bg-gray-50">Champs personnalisés</div>
+        {state.settings.customFields.map(f => (
+          <div key={f.id} className="px-4 py-3 flex items-center gap-3">
+            <Icon name="grip" className="w-4 h-4 text-gray-300 cursor-grab" />
+            <div className="flex-1">
+              <div className="text-sm font-medium">{f.labelFr} {f.required && <span className="text-[#FD4600] text-xs">*</span>}</div>
+              <div className="text-[11px] text-gray-500">{f.type}{f.visible === false ? ' · masqué' : ''}</div>
+            </div>
+            <button onClick={() => setEditingField(f)} className="text-gray-500 hover:text-[#FD4600]"><Icon name="edit" /></button>
+            <button onClick={() => { if (confirm('Supprimer définitivement le champ et ses valeurs ?')) setState(st => ({ ...st, settings: { ...st.settings, customFields: st.settings.customFields.filter(x => x.id !== f.id) } })); }} className="text-gray-500 hover:text-[#F31830]"><Icon name="trash" /></button>
+          </div>
+        ))}
+        {state.settings.customFields.length === 0 && <div className="px-4 py-6 text-center text-gray-500 text-sm">Aucun champ personnalisé. <button className="underline text-[#FD4600]" onClick={() => setEditingField({ id: 'new', labelFr: '', labelDe: '', type: 'text', required: false, visible: true })}>Ajouter le premier</button></div>}
+      </div>
+
+      <Modal open={!!editingField} onClose={() => setEditingField(null)} title={editingField?.id === 'new' ? "Ajouter un champ" : "Éditer le champ"} width="max-w-lg" footer={
+        <Fragment>
+          <Button variant="outline" onClick={() => setEditingField(null)}>Annuler</Button>
+          <Button variant="primary" onClick={() => {
+            if (!editingField.labelFr || !editingField.labelDe) { alert('Libellés FR et DE obligatoires.'); return; }
+            setState(st => {
+              const cf = st.settings.customFields;
+              if (editingField.id === 'new') return { ...st, settings: { ...st.settings, customFields: [...cf, { ...editingField, id: 'cf' + Date.now(), code: editingField.labelFr.toLowerCase().replace(/\s+/g, '_') }] } };
+              return { ...st, settings: { ...st.settings, customFields: cf.map(f => f.id === editingField.id ? editingField : f) } };
+            });
+            setEditingField(null);
+          }}><Icon name="check" /> Enregistrer</Button>
+        </Fragment>
+      }>
+        {editingField && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Libellé FR" value={editingField.labelFr} onChange={v => setEditingField(e => ({ ...e, labelFr: v }))} required />
+              <Input label="Libellé DE" value={editingField.labelDe} onChange={v => setEditingField(e => ({ ...e, labelDe: v }))} required />
+            </div>
+            <Select label="Type" value={editingField.type} onChange={v => setEditingField(e => ({ ...e, type: v }))} disabled={editingField.id !== 'new'} options={[
+              { value: 'text', label: 'Text input' },
+              { value: 'textarea', label: 'Text area' },
+              { value: 'date', label: 'Date' },
+              { value: 'dropdown', label: 'Dropdown' },
+            ]} />
+            {editingField.id !== 'new' && <p className="text-[11px] text-gray-500">Le type n'est pas modifiable après création.</p>}
+            <div className="flex items-center gap-4 text-sm">
+              <label className="flex items-center gap-2"><input type="checkbox" checked={!!editingField.required} onChange={e => setEditingField(f => ({ ...f, required: e.target.checked }))} /> Obligatoire</label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={editingField.visible !== false} onChange={e => setEditingField(f => ({ ...f, visible: e.target.checked }))} /> Visible</label>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};
+
+const SettingsStatuses = ({ state, setState }) => (
+  <div className="bg-white rounded-lg shadow-sm border border-gray-200/70">
+    <div className="px-4 py-3 border-b border-gray-200"><h2 className="font-semibold">Statuts du sujet</h2></div>
+    <div className="divide-y divide-[#C6C6C6]/50">
+      <div className="px-4 py-2 text-xs text-gray-500 bg-gray-50">Liste figée dans le MVP — seuls les libellés, couleurs et descriptions sont éditables.</div>
+      {state.settings.statuses.map((s, idx) => (
+        <div key={s.code} className="px-4 py-3 grid grid-cols-12 gap-3 items-center">
+          <div className="col-span-1 font-mono text-xs text-gray-500">{idx + 1}</div>
+          <div className="col-span-2"><StatusBadge status={s.code} /></div>
+          <div className="col-span-3"><input value={s.labelFr} onChange={e => setState(st => ({ ...st, settings: { ...st.settings, statuses: st.settings.statuses.map(x => x.code === s.code ? { ...x, labelFr: e.target.value } : x) } }))} className="w-full px-2 py-1 text-sm border border-gray-200 rounded" /></div>
+          <div className="col-span-3"><input value={s.labelDe} onChange={e => setState(st => ({ ...st, settings: { ...st.settings, statuses: st.settings.statuses.map(x => x.code === s.code ? { ...x, labelDe: e.target.value } : x) } }))} className="w-full px-2 py-1 text-sm border border-gray-200 rounded" /></div>
+          <div className="col-span-3"><input value={s.description || ''} onChange={e => setState(st => ({ ...st, settings: { ...st.settings, statuses: st.settings.statuses.map(x => x.code === s.code ? { ...x, description: e.target.value } : x) } }))} placeholder="Description / tooltip" className="w-full px-2 py-1 text-sm border border-gray-200 rounded" /></div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const SettingsOrigins = ({ state, setState }) => {
+  const [editing, setEditing] = useState(null);
+  return (
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200/70">
+      <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
+        <h2 className="font-semibold">Origines</h2>
+        <Button variant="primary" size="sm" onClick={() => setEditing({ id: 'new', code: '', labelFr: '', labelDe: '', active: true })}><Icon name="plus" /> Ajouter</Button>
+      </div>
+      <table className="w-full text-sm">
+        <thead className="bg-gray-50 text-[11px] uppercase text-gray-600 border-b border-gray-200">
+          <tr><th className="px-4 py-2 text-left">Code</th><th className="px-4 py-2 text-left">Libellé FR</th><th className="px-4 py-2 text-left">Libellé DE</th><th className="px-4 py-2 text-left">Statut</th><th></th></tr>
+        </thead>
+        <tbody>
+          {state.settings.origins.map((o, i) => (
+            <tr key={o.id} className={`border-b border-gray-200/50 ${i%2 ? 'bg-[#F8F8F8]' : ''}`}>
+              <td className="px-4 py-2.5 font-mono text-xs">{o.code}</td>
+              <td className="px-4 py-2.5">{o.labelFr}</td>
+              <td className="px-4 py-2.5">{o.labelDe}</td>
+              <td className="px-4 py-2.5">{o.active ? <span className="text-emerald-700 text-xs">● Active</span> : <span className="text-gray-400 text-xs">○ Désactivée</span>}</td>
+              <td className="px-4 py-2.5 text-right space-x-1">
+                <button onClick={() => setEditing(o)} className="text-gray-500 hover:text-[#FD4600]"><Icon name="edit" /></button>
+                <button onClick={() => setState(st => ({ ...st, settings: { ...st.settings, origins: st.settings.origins.map(x => x.id === o.id ? { ...x, active: !x.active } : x) } }))} className="text-gray-500 hover:text-[#FD4600] text-xs underline">{o.active ? 'Désactiver' : 'Réactiver'}</button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id === 'new' ? 'Ajouter une origine' : "Éditer l'origine"} width="max-w-md" footer={
+        <Fragment>
+          <Button variant="outline" onClick={() => setEditing(null)}>Annuler</Button>
+          <Button variant="primary" onClick={() => {
+            if (!editing.code || !editing.labelFr || !editing.labelDe) { alert('Tous les champs obligatoires.'); return; }
+            setState(st => ({ ...st, settings: { ...st.settings, origins: editing.id === 'new' ? [...st.settings.origins, { ...editing, id: editing.code }] : st.settings.origins.map(x => x.id === editing.id ? editing : x) } }));
+            setEditing(null);
+          }}>Enregistrer</Button>
+        </Fragment>
+      }>
+        {editing && (
+          <div className="space-y-3">
+            <Input label="Code technique" value={editing.code} onChange={v => setEditing(e => ({ ...e, code: v.toLowerCase().replace(/\s+/g, '-') }))} required disabled={editing.id !== 'new'} />
+            <Input label="Libellé FR" value={editing.labelFr} onChange={v => setEditing(e => ({ ...e, labelFr: v }))} required />
+            <Input label="Libellé DE" value={editing.labelDe} onChange={v => setEditing(e => ({ ...e, labelDe: v }))} required />
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+};
+
+/* =====================================================================
+   LOGIN
+   ===================================================================== */
+const LoginScreen = ({ onLogin }) => (
+  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#778BB1] to-[#536079]">
+    <div className="bg-white rounded-lg shadow-2xl p-10 w-full max-w-md">
+      <div className="text-4xl font-bold text-[#FD4600] mb-1">apios</div>
+      <div className="text-sm text-gray-500 mb-8">Magazines · SMASH</div>
+      <h1 className="text-xl font-bold mb-2">Connexion</h1>
+      <p className="text-sm text-gray-600 mb-6">Authentification unique via votre compte ARTE (Keycloak SSO).</p>
+      <Button variant="primary" size="lg" className="w-full" onClick={onLogin}>
+        <Icon name="user" /> Se connecter avec SSO
+      </Button>
+      <div className="mt-8 pt-6 border-t border-gray-200 text-[11px] text-gray-400 text-center">
+        Prototype MVP — données fictives. <br/>Toute personne du groupe ARTE peut consulter SMASH ; les actions d'écriture nécessitent un rôle éditorial attribué par un Admin.
+      </div>
+    </div>
+  </div>
+);
+
+/* =====================================================================
+   APP
+   ===================================================================== */
+const App = () => {
+  const [authed, setAuthed] = useState(false);
+  const [view, setView] = useState('subjects');
+  const [role, setRole] = useState('editor-in-chief'); // dev switcher
+  const [activeUserId, setActiveUserId] = useState('u2'); // Sabine
+  const [simulatingFrom, setSimulatingFrom] = useState(null); // {user, role}
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const [state, setState] = useState({
+    subjects: INITIAL_SUBJECTS,
+    rebroadcasts: INITIAL_REBROADCASTS,
+    events: INITIAL_EVENTS,
+    scheduledRebroadcasts: [],
+    scheduledEvents: [{ id: 'se-init', eventId: 'e1', date: '2026-06-08', title: 'Semaine du cinéma' }],
+    users: USERS,
+    settings: seedSettings(),
+  });
+
+  const currentUser = useMemo(() => {
+    const baseUser = state.users.find(u => u.id === activeUserId) || state.users[0];
+    return baseUser;
+  }, [state.users, activeUserId]);
+
+  const [openSubject, setOpenSubject] = useState(null);
+  const [linkingSubject, setLinkingSubject] = useState(null);
+  const [toast, setToast] = useState('');
+
+  const handleDelete = (s) => {
+    setState(st => ({ ...st, subjects: st.subjects.filter(x => x.id !== s.id) }));
+  };
+  const handleLink = (s) => setLinkingSubject(s);
+  const handleConfirmLink = (em) => {
+    setState(st => ({ ...st, subjects: st.subjects.map(x => x.id === linkingSubject.id ? { ...x, emNumber: em } : x) }));
+    setOpenSubject(st => st ? { ...st, emNumber: em } : st);
+  };
+  const handleShareLink = () => setToast('Lien copié dans le presse-papier');
+
+  const simulate = (user) => {
+    setSimulatingFrom({ userId: activeUserId, role });
+    setActiveUserId(user.id);
+    setRole(user.role || 'lecture');
+    setView(user.role === 'admin' ? 'settings' : 'subjects');
+  };
+  const stopSimulation = () => {
+    if (!simulatingFrom) return;
+    setActiveUserId(simulatingFrom.userId);
+    setRole(simulatingFrom.role);
+    setSimulatingFrom(null);
+  };
+
+  // Quick switch role from dev toolbar : also change current user accordingly
+  const handleSetRole = (r) => {
+    if (simulatingFrom) return;
+    setRole(r);
+    const matching = state.users.find(u => (r === 'lecture' ? !u.role : u.role === r));
+    if (matching) setActiveUserId(matching.id);
+  };
+
+  if (!authed) return <LoginScreen onLogin={() => setAuthed(true)} />;
+
+  return (
+    <div className="min-h-screen flex bg-[#F0F0F1]">
+      <Sidebar currentView={view} onNavigate={setView} currentUser={currentUser} simulating={!!simulatingFrom} role={role} setRole={handleSetRole} onStopSimulation={stopSimulation} onLogout={() => setAuthed(false)} collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
+      <main className="flex-1 min-w-0 flex flex-col">
+        {simulatingFrom && (
+          <div className="bg-[#FD4600] text-white text-sm px-4 py-2 flex items-center justify-between">
+            <div className="flex items-center gap-2"><Icon name="eye" className="w-4 h-4" /> Simulation en cours : <strong>{currentUser.firstName} {currentUser.lastName}</strong> ({role}{currentUser.origin ? ` · ${ORIGINS.find(o => o.id === currentUser.origin)?.labelFr}` : ''})</div>
+            <button onClick={stopSimulation} className="bg-white text-[#FD4600] px-3 py-1 rounded text-xs font-medium hover:bg-gray-100">Quitter la simulation</button>
+          </div>
+        )}
+        <div className="flex-1 overflow-auto">
+          {view === 'subjects' && <SubjectsList state={state} setState={setState} role={role} currentUser={currentUser} onOpenSubject={s => setOpenSubject(s)} onCreate={() => setOpenSubject({})} onShare={handleShareLink} />}
+          {view === 'calendar' && <CalendarView state={state} setState={setState} role={role} currentUser={currentUser} onOpenSubject={s => setOpenSubject(s)} onShare={handleShareLink} />}
+          {view === 'settings' && <Settings state={state} setState={setState} role={role} currentUser={currentUser} onSimulate={simulate} />}
+        </div>
+      </main>
+
+      <SubjectForm
+        open={!!openSubject}
+        onClose={() => setOpenSubject(null)}
+        subject={openSubject?.id ? openSubject : null}
+        role={role}
+        currentUser={currentUser}
+        state={state}
+        setState={setState}
+        onDelete={handleDelete}
+        onLink={handleLink}
+        onShare={s => { handleShareLink(); }}
+      />
+
+      <LinkProgramModal open={!!linkingSubject} subject={linkingSubject} onClose={() => setLinkingSubject(null)} onConfirm={handleConfirmLink} />
+
+      <Toast message={toast} onDone={() => setToast('')} />
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
